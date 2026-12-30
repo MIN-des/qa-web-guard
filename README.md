@@ -148,6 +148,8 @@ main에 push → GitHub Actions가 테스트 실행 → GitHub Pages에 결과 �
 
 **확인 결과:** GitHub Actions에서 테스트 4개가 모두 통과했고, 결과가 GitHub Pages에 게시됐습니다.
 
+- **GitHub Pages:** `https://min-des.github.io/qa-web-guard`
+
 ## 설치 방법 (Windows PowerShell)
 
 Python 3.11 이상이 필요합니다.

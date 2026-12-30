@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>qa-web-guard 테스트 결과</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+    --line: #e7e7e7; --axis: #c2c2c2; --series: #257de0; --link: #1b64be;
+    --good: #0aac23; --bad: #dc3c3d;
+    --label: 180px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+      --line: #303030; --axis: #474747; --series: #338ced; --link: #6aabf1;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); line-height: 1.6;
+         font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 32px 16px 48px; }
+  h1 { font-size: 24px; margin: 0; }
+  h2 { font-size: 17px; margin: 0 0 4px; }
+  p { margin: 0; }
+  a { color: var(--link); }
+  .muted { color: var(--ink-2); font-size: 14px; }
+  section { background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+            padding: 20px; margin-top: 16px; }
+
+  .headline { font-size: 32px; font-weight: 600; line-height: 1.3; }
+  .status { white-space: nowrap; }
+  .icon { display: inline-grid; place-items: center; width: 1.25em; height: 1.25em;
+          border-radius: 50%; color: #ffffff; font-size: .8em; font-weight: 700; margin-right: .4em; }
+  .icon.passed { background: var(--good); }
+  .icon.failed, .icon.error { background: var(--bad); }
+  .icon.skipped { background: #757575; }
+
+  .plot { position: relative; margin-top: 16px; padding-top: 28px; }
+  .row { display: grid; grid-template-columns: var(--label) 1fr; align-items: center;
+         position: relative; height: 44px; font-size: 14px; }
+  .track { display: flex; align-items: center; gap: 8px; height: 100%;
+           border-left: 1px solid var(--axis); }
+  .bar { height: 20px; min-width: 2px; background: var(--series); border-radius: 0 4px 4px 0; }
+  .limit { position: absolute; top: 0; bottom: 0; border-left: 1.5px dashed var(--ink-2);
+           left: calc(var(--label) + (100% - var(--label)) * $limit_ratio); pointer-events: none; }
+  .limit span { position: absolute; top: 0; left: 8px; white-space: nowrap;
+                font-size: 13px; color: var(--ink-2); }
+  .tip { display: none; position: absolute; z-index: 1; left: var(--label); top: 38px;
+         background: var(--ink); color: var(--surface); padding: 4px 10px; border-radius: 4px;
+         font-size: 13px; }
+  .row:hover .tip, .row:focus .tip { display: block; }
+
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 12px; }
+  th, td { text-align: left; padding: 10px 12px 10px 0; border-top: 1px solid var(--line);
+           vertical-align: top; }
+  th { color: var(--ink-2); font-weight: 500; border-top: 0; white-space: nowrap; }
+  .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td p + p { margin-top: 4px; }
+  td:nth-child(2) { min-width: 220px; }
+  footer { margin-top: 20px; }
+
+  @media (max-width: 560px) {
+    :root { --label: 0px; }
+    .row { grid-template-columns: 1fr; height: 60px; }
+    .track { height: 32px; }
+    /* 기준선이 계정 이름을 가로지르지 않게 이름 뒤를 배경색으로 채운다. */
+    .name { justify-self: start; position: relative; z-index: 1; padding-right: 6px; background: var(--surface); }
+    .tip { top: 56px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>qa-web-guard 테스트 결과</h1>
+  <p class="muted">데모 쇼핑몰 SauceDemo의 로그인, 상품 화면, 로딩 시간을 자동으로 검증합니다.</p>
+
+  <section>
+    <p class="headline"><span class="icon $result">$icon</span>$headline</p>
+    <p class="muted">마지막 실행 $finished_at · $duration초 소요</p>
+  </section>
+
+  <section>
+    <h2>계정별 로딩 시간</h2>
+    <p class="muted">로그인 버튼을 누른 때부터 첫 상품이 보일 때까지 걸린 시간(ms)</p>
+    $chart
+  </section>
+
+  <section>
+    <h2>테스트별 결과</h2>
+    <p class="muted">결함을 일부러 넣은 계정은 그 결함을 찾아내야 통과입니다.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>결과</th><th>검증 내용</th><th>계정</th><th class="num">로딩(ms)</th></tr></thead>
+        <tbody>
+$rows
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="muted">
+    <a href="report.html">상세 로그</a> ·
+    <a href="summary.json">원본 데이터(JSON)</a> ·
+    <a href="https://github.com/MIN-des/qa-web-guard">소스 코드</a>
+  </footer>
+</main>
+</body>
+</html>

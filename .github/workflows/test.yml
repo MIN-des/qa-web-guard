@@ -1,0 +1,51 @@
+# push할 때마다 테스트를 실행하고, 결과 페이지를 GitHub Pages에 게시한다.
+name: QA smoke test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # GitHub 화면에서 직접 실행하는 버튼
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: Asia/Seoul # 결과에 한국 시각이 찍히게 한다.
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: playwright install --with-deps chromium
+      - run: pytest -v
+      # 테스트가 실패했을 때야말로 결과를 봐야 하므로 실패해도 올린다.
+      - uses: actions/upload-pages-artifact@v5
+        if: ${{ !cancelled() }}
+        with:
+          path: artifacts
+
+  deploy:
+    needs: test
+    # 테스트가 실패해도 게시한다. PR에서는 게시하지 않는다.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    # 게시가 동시에 두 번 일어나 결과가 뒤섞이지 않게 한다.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

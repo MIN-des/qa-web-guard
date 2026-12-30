@@ -24,7 +24,6 @@ def build_page(summary, output_path):
         headline=make_headline(summary),
         finished_at=f"{datetime.fromisoformat(finished_at):%Y-%m-%d %H:%M} (UTC{finished_at[-6:]})",
         duration=summary["duration_seconds"],
-        limit_ratio=round(summary["max_ms"] / axis_max, 4),
         chart=make_chart(measured, summary["max_ms"], axis_max),
         rows="\n".join(make_row(test) for test in summary["tests"]),
     )
@@ -55,7 +54,8 @@ def make_chart(measured, max_ms, axis_max):
             f'<div class="tip">{ms:,}ms · 허용 기준 {max_ms:,}ms보다 {gap}</div></div>'
         )
     limit = f'<div class="limit"><span>허용 기준 {max_ms:,}ms</span></div>'
-    return f'<div class="plot">{"".join(rows)}{limit}</div>'
+    # 기준선의 가로 위치(0~1)를 CSS 변수로 넘긴다. 위치 계산은 템플릿의 .limit에서 한다.
+    return f'<div class="plot" style="--limit:{max_ms / axis_max:.4f}">{"".join(rows)}{limit}</div>'
 
 
 def make_row(test):

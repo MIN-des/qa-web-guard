@@ -30,7 +30,7 @@ saucedemo:
       error_text: "Sorry, this user has been locked out."
     problem:
       username: "problem_user"
-      expect: "ui_defect"
+      expect: "ui_defect"  # 모든 상품에 같은 이미지가 나오는 결함
     performance_glitch:
       username: "performance_glitch_user"
       expect: "slow"

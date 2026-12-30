@@ -1,24 +1,50 @@
-"""SauceDemo 스모크 테스트."""
+"""SauceDemo 스모크 테스트.
+
+problem_user와 performance_glitch_user는 일부러 결함을 넣은 계정이다.
+그 결함을 찾아내면 통과, 찾지 못하면 실패로 본다.
+"""
 
 import pytest
 from playwright.sync_api import expect
 
+from runner.checks import get_product_images, login_and_measure, submit_login
 
-@pytest.mark.smoke
-def test_standard_user_can_login(page, saucedemo):
-    """정상 계정으로 로그인하면 상품 목록이 보인다."""
-    user = saucedemo["users"]["standard"]
-    timeout_ms = saucedemo["timeout_ms"]
-    page.set_default_timeout(timeout_ms)
+pytestmark = pytest.mark.smoke
 
-    page.goto(saucedemo["base_url"])
 
-    # data-test는 테스트용으로 붙인 속성이라 디자인이나 문구가 바뀌어도 잘 깨지지 않는다.
-    page.locator('[data-test="username"]').fill(user["username"])
-    page.locator('[data-test="password"]').fill(saucedemo["password"])
-    page.locator('[data-test="login-button"]').click()
+def test_standard_user_sees_products_in_time(page, saucedemo):
+    """정상 계정: 기준 시간 안에 상품이 보이고, 상품마다 이미지가 다르다."""
+    elapsed_ms = login_and_measure(page, saucedemo, saucedemo["users"]["standard"])
+    images = get_product_images(page)
 
-    # 고정 시간을 쉬지 않고 요소가 보일 때까지 기다린다. 보이면 바로 다음으로 넘어간다.
-    expect(page.locator('[data-test="inventory-list"]')).to_be_visible(timeout=timeout_ms)
-    # 목록 틀만 뜨고 상품이 비어 있는 경우를 놓치지 않도록 첫 상품도 확인한다.
-    expect(page.locator('[data-test="inventory-item"]').first).to_be_visible(timeout=timeout_ms)
+    assert elapsed_ms <= saucedemo["max_ms"], f"로딩이 느림: {elapsed_ms}ms"
+    assert len(images) > 1, "비교할 상품 이미지가 부족함"
+    assert len(set(images)) == len(images), f"중복된 상품 이미지가 있음: {images}"
+
+
+def test_locked_out_user_is_blocked(page, saucedemo):
+    """잠긴 계정: 안내 문구가 나오고 상품 목록으로 넘어가지 않는다."""
+    user = saucedemo["users"]["locked_out"]
+    submit_login(page, saucedemo, user)
+
+    expect(page.locator('[data-test="error"]')).to_contain_text(
+        user["error_text"], timeout=saucedemo["timeout_ms"]
+    )
+    expect(page.locator('[data-test="inventory-list"]')).to_have_count(0)
+
+
+def test_problem_user_image_defect_is_detected(page, saucedemo):
+    """이미지 결함 계정: 모든 상품에 같은 이미지가 나오는 결함을 찾아낸다."""
+    login_and_measure(page, saucedemo, saucedemo["users"]["problem"])
+    images = get_product_images(page)
+
+    assert len(images) > 1, "비교할 상품 이미지가 부족함"
+    assert len(set(images)) == 1, f"이미지 결함을 찾지 못함: {images}"
+
+
+def test_performance_glitch_user_delay_is_detected(page, saucedemo):
+    """지연 계정: 상품은 열리지만 기준 시간을 넘는 지연을 찾아낸다."""
+    user = saucedemo["users"]["performance_glitch"]
+    elapsed_ms = login_and_measure(page, saucedemo, user)
+
+    assert elapsed_ms > saucedemo["max_ms"], f"지연을 찾지 못함: {elapsed_ms}ms"

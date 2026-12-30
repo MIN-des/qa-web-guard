@@ -24,6 +24,7 @@
   - `pytest` — 테스트 러너, 픽스처(격리), 마커(`smoke`, `regression`, `flaky_check`)
   - `PyYAML` — 대상 URL, 타임아웃, 로딩 임계값(`max_ms`), 뷰포트 등을 코드와 분리
   - `pytest-html` 및 자체 JSON 요약기 — 실행 결과 리포트 및 실패 증적 보관
+  - GitHub Actions + GitHub Pages — 테스트 자동 실행 및 결과 페이지 게시(Phase 1 마지막 단계)
 - **향후 확장 스택(2차 이후):**
   - API 연계: `requests` 또는 Playwright `APIRequestContext`
   - DB/데이터 검증: `sqlite3`(로컬 검증용) 또는 읽기 전용 DB 커넥터(`psycopg`/`pymysql`)
@@ -43,6 +44,7 @@ playwright install chromium
 
 ```text
 qa-web-guard/
+├── .github/workflows/        # 테스트 자동 실행 및 결과 페이지 게시
 ├── config/
 │   └── targets.yaml          # 대상 URL, 뷰포트, 타임아웃, 로딩 임계값, 계정 정보(민감정보 제외)
 ├── runner/
@@ -100,6 +102,9 @@ qa-web-guard/
   2. `conftest.py`에서 컨텍스트 격리 + 실패 시 스크린샷/URL 저장, 콘솔·HTTP 에러 기본 수집(`runner/driver.py`)
   3. `test_smoke.py`에서 로그인·목록·로딩 시간 측정 검증
   4. `artifacts/summary.json` 및 `pytest-html` 리포트 생성
+  5. GitHub Actions로 push마다 테스트를 실행하고, 결과를 GitHub Pages 정적 페이지로 게시
+     - 표시 항목: 통과·실패 수, 마지막 실행 시각, 계정별 로딩 시간 비교, 실패 증적
+     - 서버·로그인·DB가 있는 별도 웹사이트는 만들지 않는다. (QA 역량에 집중하기 위함)
 
 ### Phase 2 — 팝업·동적 대기·Flaky 대응 강화
 - **대상:** **The Internet** (`https://the-internet.herokuapp.com/`)

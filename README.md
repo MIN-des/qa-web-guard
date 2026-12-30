@@ -2,13 +2,13 @@
 
 Python과 Playwright로 만드는 로컬 웹 품질 검증 도구입니다. 화면 동작뿐 아니라 로딩 시간, 콘솔 에러, HTTP 4xx/5xx까지 확인하고 결과를 리포트로 남기는 것을 목표로 합니다.
 
-> **현재 상태:** Phase 1 진행 중. 환경과 설정 파일까지 준비했고, 테스트 코드는 아직 없습니다.
+> **현재 상태:** Phase 1 진행 중. `standard_user` 로그인 스모크 테스트 1개가 통과하고, 실패하면 증적이 자동으로 저장됩니다.
 
 ## 진행 현황
 
 | 단계 | 내용 | 상태 |
 |---|---|---|
-| Phase 1 | SauceDemo 스모크 테스트, 로딩 시간 비교, 리포트 | 진행 중 |
+| Phase 1 | SauceDemo 스모크 테스트, 로딩 시간 비교, 리포트, 결과 페이지 자동 게시 | 진행 중 |
 | Phase 2 | 팝업, 동적 대기, Flaky 대응 (The Internet) | 예정 |
 | Phase 3 | API 응답 검증 (Automation Exercise) | 예정 |
 | Phase 4 | SQLite로 데이터 정합성 검증, 실행 간 추세 비교 | 예정 |
@@ -18,9 +18,12 @@ Python과 Playwright로 만드는 로컬 웹 품질 검증 도구입니다. 화�
 
 - [x] 개발 환경과 기본 설정
 - [x] 테스트 대상 설정 (`config/targets.yaml`)
-- [ ] 케이스별 격리, 실패 증적 저장, 콘솔·HTTP 에러 수집
-- [ ] 로그인·상품 목록·로딩 시간 스모크 테스트
+- [x] 케이스별 격리 (`page` 픽스처)
+- [x] `standard_user` 로그인과 상품 목록 확인
+- [x] 실패 증적 저장, 콘솔·HTTP 에러 수집
+- [ ] 나머지 계정 3종과 로딩 시간 검증
 - [ ] JSON 요약과 HTML 리포트
+- [ ] GitHub Actions로 자동 실행, GitHub Pages에 결과 게시
 
 ## 진행 기록
 
@@ -52,6 +55,39 @@ Python과 Playwright로 만드는 로컬 웹 품질 검증 도구입니다. 화�
 | `problem_user` | UI 결함 탐지 (세부 판정 기준은 미정) |
 | `performance_glitch_user` | 로딩 지연 탐지 |
 
+### 3. 첫 스모크 테스트 (2026-12-30)
+
+`standard_user`로 로그인하면 상품 목록과 첫 상품이 보이는지 확인합니다.
+
+- `tests/conftest.py`: `targets.yaml`을 읽어 테스트에 전달하고, 브라우저 화면 크기를 적용합니다.
+- `tests/test_smoke.py`: 로그인 테스트가 들어 있습니다.
+
+**설계 근거**
+
+- **격리:** `pytest-playwright`의 `page` 픽스처가 테스트마다 새 브라우저 컨텍스트를 엽니다. 이전 테스트의 쿠키나 로그인 상태가 섞이지 않습니다.
+- **로케이터:** 테스트용 속성인 `data-test`를 씁니다. 디자인이나 문구가 바뀌어도 잘 깨지지 않습니다.
+- **대기:** 고정 시간을 쉬지 않고 `expect(...).to_be_visible()`로 요소가 보일 때까지 기다립니다.
+
+### 4. 에러 수집과 실패 증적 저장 (2026-12-30)
+
+테스트가 실패하면 원인을 찾는 데 필요한 정보를 `artifacts/failures/<시각>_<테스트명>/`에 저장합니다.
+
+| 파일 | 내용 |
+|---|---|
+| `evidence.json` | URL, 소요 시간, 에러 메시지, 콘솔 에러, JS 예외, HTTP 4xx/5xx 목록 |
+| `screenshot.png` | 실패 시점의 전체 화면 |
+
+- `runner/driver.py`: 브라우저 에러를 수집합니다.
+- `runner/reporter.py`: 증적을 저장합니다.
+- `tests/conftest.py`: 두 기능을 `page` 픽스처에 연결했습니다. 테스트 코드를 고치지 않아도 모든 테스트에 적용됩니다.
+
+**설계 근거**
+
+- **콘솔·HTTP 에러만으로는 실패시키지 않습니다.** SauceDemo는 로그인에 실패한 화면에서도 외부 로그 서비스(`backtrace.io`)가 401을 반환했습니다. 이런 외부 에러까지 실패로 보면 거짓 실패가 생기므로, 지금은 원인 분석용으로 기록만 합니다.
+- **비밀번호는 저장하지 않습니다.** Playwright의 에러 메시지에 붙는 화면 스냅샷에는 입력한 비밀번호가 그대로 들어 있어, 그 부분을 잘라 내고 저장합니다.
+
+**로드맵 변경:** 설치하지 않아도 결과를 볼 수 있도록 GitHub Actions와 GitHub Pages 게시를 Phase 1의 마지막 단계로 추가했습니다. 서버가 있는 별도 웹사이트는 QA 역량에 집중하기 위해 만들지 않습니다.
+
 ## 설치 방법 (Windows PowerShell)
 
 Python 3.11 이상이 필요합니다.
@@ -64,7 +100,15 @@ pip install -r requirements.txt
 playwright install chromium
 ```
 
-테스트 실행 방법은 첫 테스트를 작성한 뒤 추가합니다.
+## 실행 방법
+
+```powershell
+# 스모크 테스트 실행
+pytest -m smoke -v
+
+# 브라우저 화면을 보면서 천천히 실행 (동작마다 0.5초 간격)
+pytest -m smoke --headed --slowmo 500
+```
 
 ## 현재 파일 구조
 
@@ -72,6 +116,12 @@ playwright install chromium
 qa-web-guard/
 ├── config/
 │   └── targets.yaml      # 테스트 대상 URL, 시간 기준, 계정
+├── runner/
+│   ├── driver.py         # 콘솔·JS·HTTP 에러 수집
+│   └── reporter.py       # 실패 증적 저장
+├── tests/
+│   ├── conftest.py       # 공통 픽스처 (설정, 화면 크기, 증적 연결)
+│   └── test_smoke.py     # 스모크 테스트
 ├── .gitignore
 ├── CLAUDE.md             # 프로젝트 규칙과 로드맵
 ├── pytest.ini            # pytest 설정과 마커

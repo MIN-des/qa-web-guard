@@ -20,12 +20,33 @@ def write_json(path, data):
         json.dump(data, file, ensure_ascii=False, indent=2)
 
 
+def make_safe_name(name):
+    """테스트 이름의 [chromium] 같은 기호는 파일 이름에 쓰기 불편하므로 _로 바꾼다."""
+    return re.sub(r"[^\w-]+", "_", name).strip("_")
+
+
+def save_screenshot(page, name):
+    """결과 페이지에 넣을 화면을 저장한다. 이름이 같으면 덮어써서 최신 사진만 남긴다."""
+    path = ARTIFACTS_DIR / "screenshots" / f"{make_safe_name(name)}.jpg"
+    # 사진이 많아 페이지가 무거워지지 않도록 PNG보다 작은 JPG로 저장한다.
+    page.screenshot(path=path, full_page=True, type="jpeg", quality=80)
+    return path.relative_to(ARTIFACTS_DIR).as_posix()
+
+
+def make_defect(page, user, kind, detail):
+    """결함 한 건의 기록을 만든다. 지금 화면을 사진으로 남기고, 알려진 결함인지 표시한다."""
+    return {
+        "kind": kind,
+        "detail": detail,
+        "known": kind in user["known_defects"],
+        "screenshot": save_screenshot(page, f"defect_{user['username']}_{kind}"),
+    }
+
+
 def save_failure_evidence(page, test_name, failure, errors):
     """실패 원인을 찾는 데 필요한 정보를 폴더 하나에 모은다. artifacts 기준 경로를 돌려준다."""
     now = datetime.now()
-    # 테스트 이름의 [chromium] 같은 기호는 폴더 이름에 쓰기 불편하므로 _로 바꾼다.
-    safe_name = re.sub(r"[^\w-]+", "_", test_name).strip("_")
-    folder = ARTIFACTS_DIR / "failures" / f"{now:%Y%m%d_%H%M%S_%f}_{safe_name}"
+    folder = ARTIFACTS_DIR / "failures" / f"{now:%Y%m%d_%H%M%S_%f}_{make_safe_name(test_name)}"
     folder.mkdir(parents=True)
 
     evidence = {

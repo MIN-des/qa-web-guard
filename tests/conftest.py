@@ -8,7 +8,12 @@ import pytest
 import yaml
 
 from runner.driver import collect_errors
-from runner.reporter import mask_secret, save_failure_evidence, save_summary
+from runner.reporter import (
+    mask_secret,
+    save_failure_evidence,
+    save_screenshot,
+    save_summary,
+)
 
 # 어느 폴더에서 pytest를 실행해도 찾을 수 있도록 이 파일 위치를 기준으로 경로를 만든다.
 CONFIG_PATH = Path(__file__).parent.parent / "config" / "targets.yaml"
@@ -39,14 +44,15 @@ def browser_context_args(browser_context_args, saucedemo):
 
 @pytest.fixture
 def page(page, request, record_property):
-    """pytest-playwright의 page에 에러 수집과 실패 증적 저장을 더한다.
+    """pytest-playwright의 page에 에러 수집, 마지막 화면과 실패 증적 저장을 더한다.
 
     이름을 그대로 써서 테스트 코드를 고치지 않아도 모든 테스트에 적용된다.
     """
     errors = collect_errors(page)
     yield page
 
-    # 이 시점에는 브라우저가 아직 열려 있어 실패한 화면을 그대로 찍을 수 있다.
+    # 이 시점에는 브라우저가 아직 열려 있어 테스트가 끝난 화면을 그대로 찍을 수 있다.
+    record_property("screenshot", save_screenshot(page, request.node.name))
     failure = getattr(request.node, "failure", None)
     if failure:
         folder = save_failure_evidence(page, request.node.name, failure, errors)

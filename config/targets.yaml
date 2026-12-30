@@ -15,15 +15,24 @@ saucedemo:
   # timeout_ms보다 작아야 "느리지만 열림"과 "아예 안 열림"을 구분할 수 있다.
   max_ms: 3000
 
+  # 결함 점검에서 화면이 바뀌기를 기다리는 시간. 넘으면 "반응 없음"으로 보고 결함으로 기록한다.
+  # 서버를 거치지 않는 동작이라 timeout_ms보다 짧게 잡는다.
+  scan_wait_ms: 2000
+
+  # 상품 이미지를 찾지 못했을 때 사이트가 대신 보여 주는 파일의 이름
+  broken_image: "sl-404"
+
   # 로그인 화면에 공개된 데모용 비밀번호라 여기에 둔다.
   # 실제 서비스 계정은 이 파일에 적지 말고 환경 변수로 분리한다.
   password: "secret_sauce"
 
   # expect: 이 계정에서 나와야 하는 결과. 결함 계정은 결함을 탐지해야 통과다.
+  # known_defects: 이미 확인한 결함. 점검에서 이 목록에 없는 결함이 나오면 테스트가 실패한다.
   users:
     standard:
       username: "standard_user"
       expect: "ok"
+      known_defects: []
     locked_out:
       username: "locked_out_user"
       expect: "login_blocked"
@@ -31,6 +40,16 @@ saucedemo:
     problem:
       username: "problem_user"
       expect: "ui_defect"  # 모든 상품에 같은 이미지가 나오는 결함
+      known_defects: [broken_image, add_to_cart, remove_from_cart, sorting, checkout_input]
     performance_glitch:
       username: "performance_glitch_user"
       expect: "slow"
+      known_defects: [slow_loading]
+    error:
+      username: "error_user"
+      expect: "ui_defect"
+      known_defects: [add_to_cart, remove_from_cart, sorting, checkout_input, order_not_completed]
+    visual:
+      username: "visual_user"
+      expect: "ui_defect"
+      known_defects: [broken_image, price_mismatch]

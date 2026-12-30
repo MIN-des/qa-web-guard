@@ -30,12 +30,16 @@
   section { background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
             padding: 20px; margin-top: 16px; }
 
+  .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 16px; }
+  .summary section { margin-top: 0; }
+  .run { margin-top: 8px; }
   .headline { font-size: 32px; font-weight: 600; line-height: 1.3; }
   .status { white-space: nowrap; }
   .icon { display: inline-grid; place-items: center; width: 1.25em; height: 1.25em;
           border-radius: 50%; color: #ffffff; font-size: .8em; font-weight: 700; margin-right: .4em; }
   .icon.passed { background: var(--good); }
   .icon.failed, .icon.error { background: var(--bad); }
+  .icon.defect { background: #fbb315; color: #0b0b0b; }
   .icon.skipped { background: #757575; }
 
   .plot { position: relative; margin-top: 16px; padding-top: 28px; }
@@ -46,7 +50,7 @@
   .bar { height: 20px; min-width: 2px; background: var(--series); border-radius: 0 4px 4px 0; }
   .limit { position: absolute; top: 0; bottom: 0; border-left: 1.5px dashed var(--ink-2);
            left: calc(var(--label) + (100% - var(--label)) * var(--limit)); pointer-events: none; }
-  .limit span { position: absolute; top: 0; left: 8px; white-space: nowrap;
+  .limit span { position: absolute; top: 0; right: 8px; white-space: nowrap;
                 font-size: 13px; color: var(--ink-2); }
   .tip { display: none; position: absolute; z-index: 1; left: var(--label); top: 38px;
          background: var(--ink); color: var(--surface); padding: 4px 10px; border-radius: 4px;
@@ -60,7 +64,17 @@
   th { color: var(--ink-2); font-weight: 500; border-top: 0; white-space: nowrap; }
   .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
   td p + p { margin-top: 4px; }
-  td:nth-child(2) { min-width: 220px; }
+  td:nth-child(3) { min-width: 220px; }
+  h3 { font-size: 15px; margin: 20px 0 8px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+  figure { margin: 0; }
+  figure img { display: block; width: 100%; height: 150px; object-fit: cover; object-position: top;
+               border: 1px solid var(--line); border-radius: 4px; }
+  figcaption { margin-top: 6px; font-size: 14px; }
+  figcaption .muted { display: block; }
+  .new { background: var(--bad); color: #ffffff; border-radius: 4px; padding: 1px 6px; font-size: 12px; }
+  .thumb { display: block; width: 96px; height: 60px; object-fit: cover; object-position: top;
+           border: 1px solid var(--line); border-radius: 4px; }
   footer { margin-top: 20px; }
 
   @media (max-width: 560px) {
@@ -76,12 +90,21 @@
 <body>
 <main>
   <h1>qa-web-guard 테스트 결과</h1>
-  <p class="muted">데모 쇼핑몰 SauceDemo의 로그인, 상품 화면, 로딩 시간을 자동으로 검증합니다.</p>
+  <p class="muted">데모 쇼핑몰 SauceDemo의 로그인, 상품 화면, 장바구니, 주문, 로딩 시간을 자동으로 검증합니다.</p>
 
-  <section>
-    <p class="headline"><span class="icon $result">$icon</span>$headline</p>
-    <p class="muted">마지막 실행 $finished_at · $duration초 소요</p>
-  </section>
+  <div class="summary">
+    <section>
+      <h2>테스트 결과</h2>
+      <p class="headline"><span class="icon $result">$icon</span>$headline</p>
+      <p class="muted">예상한 결과와 실제 결과가 같으면 통과</p>
+    </section>
+    <section>
+      <h2>사이트 결함</h2>
+      <p class="headline">$defect_headline</p>
+      <p class="muted">$defect_note</p>
+    </section>
+  </div>
+  <p class="muted run">마지막 실행 $finished_at · $duration초 소요</p>
 
   <section>
     <h2>계정별 로딩 시간</h2>
@@ -90,11 +113,17 @@
   </section>
 
   <section>
+    <h2>발생한 결함</h2>
+    <p class="muted">모든 계정에 같은 점검을 돌려 찾은 결함입니다. 사진을 누르면 크게 볼 수 있습니다.</p>
+    $defects
+  </section>
+
+  <section>
     <h2>테스트별 결과</h2>
-    <p class="muted">결함을 일부러 넣은 계정은 그 결함을 찾아내야 통과입니다.</p>
+    <p class="muted">통과는 결함이 없다는 뜻이 아니라 예상대로 동작했다는 뜻입니다. 결함을 일부러 넣은 계정은 그 결함을 찾아야 통과이고, 새 결함이 나오면 실패합니다.</p>
     <div class="scroll">
       <table>
-        <thead><tr><th>결과</th><th>검증 내용</th><th>계정</th><th class="num">로딩(ms)</th></tr></thead>
+        <thead><tr><th>테스트</th><th>사이트 결함</th><th>검증 내용</th><th>계정</th><th class="num">로딩(ms)</th><th>마지막 화면</th></tr></thead>
         <tbody>
 $rows
         </tbody>

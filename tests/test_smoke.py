@@ -9,6 +9,7 @@ import pytest
 from playwright.sync_api import expect
 
 from runner.checks import get_product_images, login_and_measure, submit_login
+from runner.reporter import make_defect
 
 pytestmark = pytest.mark.smoke
 
@@ -47,6 +48,9 @@ def test_problem_user_image_defect_is_detected(page, saucedemo, record_property)
     images = get_product_images(page)
 
     assert len(images) > 1, "비교할 상품 이미지가 부족함"
+    if len(set(images)) == 1:
+        detail = f"상품 {len(images)}개에 모두 같은 이미지가 나옴"
+        record_property("defects", [make_defect(page, user, "broken_image", detail)])
     assert len(set(images)) == 1, f"이미지 결함을 찾지 못함: {images}"
 
 
@@ -58,4 +62,7 @@ def test_performance_glitch_user_delay_is_detected(page, saucedemo, record_prope
     # 실패해도 기록이 남도록 판정하기 전에 저장한다.
     record_property("loading_ms", elapsed_ms)
 
+    if elapsed_ms > saucedemo["max_ms"]:
+        detail = f"상품이 보일 때까지 {elapsed_ms:,}ms 걸림 (허용 기준 {saucedemo['max_ms']:,}ms)"
+        record_property("defects", [make_defect(page, user, "slow_loading", detail)])
     assert elapsed_ms > saucedemo["max_ms"], f"지연을 찾지 못함: {elapsed_ms}ms"

@@ -1,0 +1,36 @@
+# 테스트 대상 설정. URL, 문구, 임계값은 코드가 아니라 여기서 바꾼다.
+# 파이썬에서 열 때는 encoding="utf-8"을 지정한다 (한글 Windows 기본 인코딩은 cp949).
+
+saucedemo:
+  base_url: "https://www.saucedemo.com/"
+
+  viewport:
+    width: 1280
+    height: 720
+
+  # 요소가 나타날 때까지 기다리는 최대 시간. 넘으면 테스트가 실패한다.
+  timeout_ms: 10000
+
+  # 로그인 클릭부터 상품 목록 표시까지 허용하는 시간. 넘으면 "느림"으로 판정한다.
+  # timeout_ms보다 작아야 "느리지만 열림"과 "아예 안 열림"을 구분할 수 있다.
+  max_ms: 3000
+
+  # 로그인 화면에 공개된 데모용 비밀번호라 여기에 둔다.
+  # 실제 서비스 계정은 이 파일에 적지 말고 환경 변수로 분리한다.
+  password: "secret_sauce"
+
+  # expect: 이 계정에서 나와야 하는 결과. 결함 계정은 결함을 탐지해야 통과다.
+  users:
+    standard:
+      username: "standard_user"
+      expect: "ok"
+    locked_out:
+      username: "locked_out_user"
+      expect: "login_blocked"
+      error_text: "Sorry, this user has been locked out."
+    problem:
+      username: "problem_user"
+      expect: "ui_defect"
+    performance_glitch:
+      username: "performance_glitch_user"
+      expect: "slow"

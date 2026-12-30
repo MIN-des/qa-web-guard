@@ -13,12 +13,13 @@ ADD_BUTTON = 'button[data-test^="add-to-cart"]'
 REMOVE_BUTTON = 'button[data-test^="remove"]'
 
 
-def find_defects(page, config, report):
+def find_defects(page, config, user, report):
     """로그인이 끝난 상품 화면에서 시작한다. 결함을 찾을 때마다 report(종류, 설명)를 부른다."""
-    wait_ms = config["scan_wait_ms"]
+    # 점검 항목은 모든 계정이 같고, 기다리는 시간만 계정별로 다르게 정할 수 있다.
+    wait_ms = user.get("scan_wait_ms", config["scan_wait_ms"])
     check_images(page, config["broken_image"], report)
     check_add_to_cart(page, wait_ms, report)
-    price_is_correct = check_cart_prices(page, report)
+    price_is_correct = check_cart_prices(page, config["timeout_ms"], report)
     check_remove_from_cart(page, wait_ms, report)
     check_sorting(page, wait_ms, price_is_correct, report)
     check_checkout(page, wait_ms, report)
@@ -57,17 +58,17 @@ def check_add_to_cart(page, wait_ms, report):
         report("add_to_cart", f"상품 {add_buttons.count()}개가 장바구니에 담기지 않음")
 
 
-def check_cart_prices(page, report):
+def check_cart_prices(page, timeout_ms, report):
     """목록과 장바구니의 가격을 비교한다. 정답 가격을 몰라도 둘이 다르면 결함이다."""
     page.locator('[data-test="shopping-cart-link"]').click()
-    expect(page.locator('[data-test="checkout"]')).to_be_visible()
+    expect(page.locator('[data-test="checkout"]')).to_be_visible(timeout=timeout_ms)
     names = page.locator(NAME).all_inner_texts()
     cart_prices = dict(zip(names, page.locator(PRICE).all_inner_texts()))
 
     page.locator('[data-test="continue-shopping"]').click()
     # 장바구니의 상품도 inventory-item이라는 이름을 쓴다. 화면이 바뀌기 전에 통과하지 않도록
     # 상품 화면에만 있는 inventory-list를 기다린다.
-    expect(page.locator('[data-test="inventory-list"]')).to_be_visible()
+    expect(page.locator('[data-test="inventory-list"]')).to_be_visible(timeout=timeout_ms)
     # 목록 가격은 화면을 열 때마다 바뀔 수 있다. 설명과 사진의 가격이 같도록 사진을 찍을 화면에서 읽는다.
     names = page.locator(NAME).all_inner_texts()
     list_prices = dict(zip(names, page.locator(PRICE).all_inner_texts()))

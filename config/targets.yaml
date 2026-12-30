@@ -45,6 +45,8 @@ saucedemo:
       username: "performance_glitch_user"
       expect: "slow"
       known_defects: [slow_loading]
+      # 화면이 약 5초씩 늦게 뜨는 계정이라, 느린 것을 고장으로 잘못 판단하지 않도록 더 기다린다.
+      scan_wait_ms: 8000
     error:
       username: "error_user"
       expect: "ui_defect"

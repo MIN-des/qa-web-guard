@@ -8,7 +8,10 @@ from runner.scan import find_defects
 
 
 @pytest.mark.regression
-@pytest.mark.parametrize("account", ["standard", "problem", "error", "visual"])
+# locked_out은 로그인할 수 없어 점검 대상이 아니다. 차단 여부는 test_smoke.py에서 확인한다.
+@pytest.mark.parametrize(
+    "account", ["standard", "problem", "error", "visual", "performance_glitch"]
+)
 def test_only_known_defects_exist(page, saucedemo, record_property, account):
     """전체 기능 점검: 찾은 결함이 알려진 결함 목록과 같다."""
     user = saucedemo["users"][account]
@@ -21,8 +24,11 @@ def test_only_known_defects_exist(page, saucedemo, record_property, account):
     def report(kind, detail):
         defects.append(make_defect(page, user, kind, detail))
 
-    login_and_measure(page, saucedemo, user)
-    find_defects(page, saucedemo, report)
+    elapsed_ms = login_and_measure(page, saucedemo, user)
+    record_property("loading_ms", elapsed_ms)
+    if elapsed_ms > saucedemo["max_ms"]:
+        report("slow_loading", f"상품이 보일 때까지 {elapsed_ms:,}ms 걸림 (허용 기준 {saucedemo['max_ms']:,}ms)")
+    find_defects(page, saucedemo, user, report)
 
     found = [defect["kind"] for defect in defects]
     new = sorted(set(found) - set(known))

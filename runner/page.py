@@ -24,7 +24,7 @@ LABELS = {"passed": "통과", "failed": "실패", "error": "실행 에러", "ski
 
 def build_page(summary, output_path):
     """템플릿의 $이름 자리에 실행 결과를 채워 저장한다."""
-    measured = [test for test in summary["tests"] if "loading_ms" in test]
+    measured = pick_slowest(summary["tests"])
     # 가장 긴 막대 옆에도 숫자가 들어갈 자리가 남도록 축을 25% 길게 잡는다.
     axis_max = max([summary["max_ms"]] + [test["loading_ms"] for test in measured]) * 1.25
 
@@ -44,6 +44,18 @@ def build_page(summary, output_path):
         rows="\n".join(make_row(test) for test in summary["tests"]),
     )
     output_path.write_text(text, encoding="utf-8")
+
+
+def pick_slowest(tests):
+    """계정마다 가장 느린 측정값 하나만 고른다. 느렸던 기록이 그래프에서 가려지지 않게 하기 위해서다."""
+    slowest = {}
+    for test in tests:
+        if "loading_ms" not in test:
+            continue
+        current = slowest.get(test["account"])
+        if current is None or test["loading_ms"] > current["loading_ms"]:
+            slowest[test["account"]] = test
+    return list(slowest.values())
 
 
 def make_headline(summary):
